@@ -1,7 +1,7 @@
 import ollama
 
 response = ollama.chat(
-    model="gemma3:1b",
+    model="qwen3:1.7b",
     messages=[
         {
             "role": "user",
