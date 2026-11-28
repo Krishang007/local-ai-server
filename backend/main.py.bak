@@ -1,0 +1,87 @@
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+import ollama
+from datetime import datetime
+
+app = FastAPI()
+
+MODEL = "qwen3:1.7b"
+# token limit for qwen3:1.7b is 2048, so we set num_ctx to 2048 and num_predict to 512
+# commmenting out the OPTIONS dictionary for now, as it is not used in the code below. If you want to use it, you can uncomment it and adjust the values as needed.
+"""
+OPTIONS = {
+    "num_ctx": 2048,
+    "num_predict": 256,
+    "temperature": 0.3,
+    "num_thread": 4
+}
+"""
+
+
+class ChatRequest(BaseModel):
+    message: str
+
+
+def build_messages(message: str):
+    return [
+        {
+            "role": "system",
+            "content": f"The current local date and time is {datetime.now()}."
+        },
+        {
+            "role": "user",
+            "content": message
+        }
+    ]
+
+
+@app.get("/")
+def root():
+    return {
+        "name": "Raspberry Pi Local AI Server",
+        "status": "online",
+        "model": MODEL
+    }
+
+
+@app.post("/api/chat")
+def chat(request: ChatRequest):
+    response = ollama.chat(
+        model=MODEL,
+        messages=build_messages(request.message),
+        think=False,
+        options=OPTIONS
+    )
+
+    return {
+        "response": response["message"]["content"]
+    }
+
+
+@app.post("/api/chat/stream")
+def chat_stream(request: ChatRequest):
+
+    def generate():
+        stream = ollama.chat(
+            model=MODEL,
+            messages=build_messages(request.message),
+            stream=True,
+            think=False,
+            options=OPTIONS
+        )
+for chunk in stream:
+    yield chunk["message"]["content"]
+
+    if chunk.done:
+        print("Stop reason:", chunk.done_reason, flush=True)
+        print("Generated tokens:", chunk.eval_count, flush=True)
+
+        if chunk.eval_duration:
+            speed = chunk.eval_count / (chunk.eval_duration / 1e9)
+            print(f"Speed: {speed:.2f} tokens/s", flush=True)
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/plain"
+    )
