@@ -1,0 +1,50 @@
+cd ~/local-ai-server
+
+cat > .gitignore <<'EOF'
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Backups
+*.bak
+*.backup
+
+# Logs
+*.log
+logs/
+
+# Local application data
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Downloaded installation script
+get-docker.sh
+EOF
